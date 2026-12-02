@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { safeInternalPath } from "@/lib/safe-url";
 import { ShieldCheck, Terminal, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -33,7 +34,7 @@ export default function LoginForm() {
       }
 
       const next = new URLSearchParams(window.location.search).get("next");
-      const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+      const safeNext = safeInternalPath(next);
       router.replace(safeNext);
       router.refresh();
     } catch (cause) {

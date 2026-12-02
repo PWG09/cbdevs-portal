@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { daysUntil, formatDate, formatMoney, initialsFrom, parseDate, relativeDays } from "@/lib/format";
 import { normalizeStatus, paymentStatusLabel, statusTone } from "@/lib/status";
 import { billingSummary, milestoneSummary, projectProgress } from "@/lib/project-metrics";
-import { safeExternalUrl } from "@/lib/safe-url";
+import { safeExternalUrl, safeInternalPath } from "@/lib/safe-url";
 import type { PaymentRecord } from "@/lib/types";
 
 describe("format", () => {
@@ -108,5 +108,18 @@ describe("safeExternalUrl", () => {
     expect(safeExternalUrl("https://user:pass@cbdevs.com")).toBeUndefined();
     expect(safeExternalUrl("data:text/html,hi")).toBeUndefined();
     expect(safeExternalUrl(`https://a.com/${"x".repeat(3000)}`)).toBeUndefined();
+  });
+});
+
+describe("safeInternalPath", () => {
+  it("keeps same-origin paths", () => {
+    expect(safeInternalPath("/projects?id=1#chat")).toBe("/projects?id=1#chat");
+    expect(safeInternalPath("/dashboard")).toBe("/dashboard");
+  });
+
+  it("rejects external, protocol-relative and backslash targets", () => {
+    for (const value of ["//evil.com", "/\\evil.com", "/\\/evil.com", "https://evil.com", "javascript:alert(1)", "dashboard", "/\tevil", "", null, undefined]) {
+      expect(safeInternalPath(value)).toBe("/dashboard");
+    }
   });
 });
