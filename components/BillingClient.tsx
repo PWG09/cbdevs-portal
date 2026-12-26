@@ -17,6 +17,8 @@ export default function BillingClient() {
   if (!currentProject) return <NoProjectState error={projectError} onRetry={() => void refresh()} />;
 
   const summary = billingSummary(currentProject, payments);
+  // Without the payment history the balance is unknown; never tell a client they owe the full amount.
+  const unknownBalance = loading ? "…" : error ? "—" : null;
   const paidPercent = summary.total > 0 ? (summary.paid / summary.total) * 100 : 0;
   const projectPayments = payments.filter((p) => p.projectId === currentProject.id);
   const accountPayments = payments.filter((p) => !p.projectId);
@@ -49,12 +51,12 @@ export default function BillingClient() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard icon={Wallet} label="Total del proyecto" value={formatMoney(summary.total, summary.currency)} />
-        <StatCard icon={ReceiptText} label="Pagado" value={loading ? "…" : formatMoney(summary.paid, summary.currency)} note={loading ? undefined : `${summary.paidCount} pago${summary.paidCount === 1 ? "" : "s"} registrado${summary.paidCount === 1 ? "" : "s"}`} />
-        <StatCard icon={CircleDollarSign} label="Saldo pendiente" value={loading ? "…" : formatMoney(summary.balance, summary.currency)} note={currentProject.paymentStatus} />
+        <StatCard icon={ReceiptText} label="Pagado" value={unknownBalance ?? formatMoney(summary.paid, summary.currency)} note={unknownBalance ? undefined : `${summary.paidCount} pago${summary.paidCount === 1 ? "" : "s"} registrado${summary.paidCount === 1 ? "" : "s"}`} />
+        <StatCard icon={CircleDollarSign} label="Saldo pendiente" value={unknownBalance ?? formatMoney(summary.balance, summary.currency)} note={currentProject.paymentStatus} />
         <StatCard icon={Wrench} label="Mantenimiento" value={currentProject.monthlyMaintenance > 0 ? `${formatMoney(currentProject.monthlyMaintenance, currentProject.currency)}/mes` : "No contratado"} note={currentProject.nextMaintenanceDate ? `Próximo cobro: ${formatDate(currentProject.nextMaintenanceDate)}` : undefined} />
       </div>
 
-      {summary.total > 0 && !loading && (
+      {summary.total > 0 && !unknownBalance && (
         <section className="panel p-5">
           <div className="mb-2 flex justify-between text-sm"><span className="text-cb-muted">Pagado del total</span><span className="font-semibold">{Math.round(paidPercent)}%</span></div>
           <ProgressBar value={paidPercent} label="Porcentaje pagado del proyecto" />
@@ -73,6 +75,8 @@ export default function BillingClient() {
         <div className="border-b border-cb-line p-5"><div className="mono-label">Historial</div><h2 className="mt-1 text-xl font-semibold">Pagos registrados</h2></div>
         {loading ? (
           <div className="space-y-2 p-5" aria-busy="true">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-12" />)}</div>
+        ) : error ? (
+          <p className="p-5 text-sm text-cb-muted">El historial no está disponible en este momento.</p>
         ) : shownPayments.length === 0 ? (
           <div className="p-5"><EmptyState icon={ReceiptText} title="Sin pagos registrados" description="Cuando CBDEVS confirme un pago para este proyecto aparecerá aquí con su fecha y estado." /></div>
         ) : (

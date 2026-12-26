@@ -29,6 +29,8 @@ export default function DashboardClient() {
   const progress = projectProgress(currentProject);
   const milestones = milestoneSummary(currentProject.milestones);
   const summary = billingSummary(currentProject, billing.payments);
+  // Without the payment history the balance is unknown; never tell a client they owe the full amount.
+  const unknownBalance = billing.loading ? "…" : billing.error ? "—" : null;
   const recentDocuments = (currentProject.documents ?? []).filter((d) => safeExternalUrl(d.url)).slice(0, 3);
   const deliveryDate = currentProject.actualDelivery || currentProject.estimatedDelivery;
   const deliveryRelative = currentProject.actualDelivery ? "Entregado" : relativeDays(currentProject.estimatedDelivery);
@@ -65,7 +67,7 @@ export default function DashboardClient() {
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={CalendarClock} label={currentProject.actualDelivery ? "Entregado el" : "Entrega estimada"} value={formatDate(deliveryDate)} note={deliveryRelative || undefined} />
         <StatCard icon={CheckCircle2} label="Hitos completados" value={milestones.total ? `${milestones.completed} / ${milestones.total}` : "—"} note={milestones.next ? `Siguiente: ${milestones.next.title}` : milestones.total ? "Todos los hitos completados" : "Hitos por publicar"} />
-        <StatCard icon={CircleDollarSign} label="Saldo pendiente" value={billing.loading ? "…" : formatMoney(summary.balance, summary.currency)} note={billing.loading ? undefined : `Pagado: ${formatMoney(summary.paid, summary.currency)} de ${formatMoney(summary.total, summary.currency)}`} />
+        <StatCard icon={CircleDollarSign} label="Saldo pendiente" value={unknownBalance ?? formatMoney(summary.balance, summary.currency)} note={billing.error ? "No se pudieron cargar tus pagos" : unknownBalance ? undefined : `Pagado: ${formatMoney(summary.paid, summary.currency)} de ${formatMoney(summary.total, summary.currency)}`} />
         <StatCard icon={Wrench} label="Mantenimiento" value={currentProject.monthlyMaintenance > 0 ? `${formatMoney(currentProject.monthlyMaintenance, currentProject.currency)}/mes` : "No contratado"} note={currentProject.nextMaintenanceDate ? `Próximo: ${formatDate(currentProject.nextMaintenanceDate)}` : undefined} />
       </div>
 
